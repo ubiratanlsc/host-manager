@@ -33,6 +33,7 @@ import useThemeStore from "@/stores/useThemeStore";
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { CheckCircle2, Download, Upload, RefreshCw, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { UI_THEMES, UI_THEME_LABELS } from "@/lib/uiThemes";
 import AppVersionConfig from "@/stores/AppVersionConfig";
 import { checkForUpdates } from "@/lib/updater";
 import BrandLogo from "@/assets/brand-logo.svg";
@@ -69,6 +70,25 @@ function NumberStepper({ value, onChange, step = 1, min, max }) {
         </div>
     );
 }
+
+// Miniatura de cada tema no seletor de interface.
+const INTERFACE_THEME_PREVIEWS = {
+    dark: {
+        frame: "bg-[#1c1c1c] border-[#333]",
+        sidebar: "bg-[#111]",
+        dot: "bg-blue-500",
+    },
+    light: {
+        frame: "bg-[#f8f9fa] border-gray-300",
+        sidebar: "bg-[#e9ecef]",
+        dot: "bg-blue-400",
+    },
+    glass: {
+        frame: "border-white/20 bg-gradient-to-br from-[#2a1a4d] via-[#0f2440] to-[#3a1430]",
+        sidebar: "bg-white/10 border-r border-white/15",
+        dot: "bg-sky-400",
+    },
+};
 
 export default function DialogSettings() {
     const { persist, exportConfig, importConfig } = useSaveData();
@@ -187,40 +207,31 @@ export default function DialogSettings() {
                                     {/* App Interface Theme */}
                                     <div className="grid gap-3">
                                         <Label className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Tema da Interface</Label>
-                                        <div className="flex gap-4">
-                                            <button
-                                                type="button"
-                                                className={cn("relative flex w-[140px] flex-col items-center justify-center p-2 rounded-xl border-2 transition-all overflow-hidden", interfaceTheme === "dark" ? "border-blue-500 bg-blue-500/5" : "border-transparent hover:border-black/10 dark:hover:border-white/10 bg-black/5 dark:bg-white/5")}
-                                                onClick={() => setInterfaceTheme("dark")}
-                                            >
-                                                <div className="w-full h-[70px] bg-[#1c1c1c] rounded-lg border border-[#333] flex overflow-hidden shadow-sm">
-                                                    <div className="w-[30%] h-full bg-[#111]" />
-                                                    <div className="flex-1 h-full p-2 relative">
-                                                        <div className="absolute top-2 right-2 w-5 h-1.5 bg-blue-500 rounded-full" />
-                                                    </div>
-                                                </div>
-                                                <div className="flex items-center justify-between w-full mt-2 px-1">
-                                                    <span className="text-sm font-medium">Dark</span>
-                                                    {interfaceTheme === "dark" && <CheckCircle2 className="w-4 h-4 text-blue-500" />}
-                                                </div>
-                                            </button>
-
-                                            <button
-                                                type="button"
-                                                className={cn("relative flex w-[140px] flex-col items-center justify-center p-2 rounded-xl border-2 transition-all overflow-hidden", interfaceTheme === "light" ? "border-blue-500 bg-blue-500/5" : "border-transparent hover:border-black/10 dark:hover:border-white/10 bg-black/5 dark:bg-white/5")}
-                                                onClick={() => setInterfaceTheme("light")}
-                                            >
-                                                <div className="w-full h-[70px] bg-[#f8f9fa] rounded-lg border border-gray-300 flex overflow-hidden shadow-sm">
-                                                    <div className="w-[30%] h-full bg-[#e9ecef]" />
-                                                    <div className="flex-1 h-full p-2 relative">
-                                                        <div className="absolute top-2 right-2 w-5 h-1.5 bg-blue-400 rounded-full" />
-                                                    </div>
-                                                </div>
-                                                <div className="flex items-center justify-between w-full mt-2 px-1">
-                                                    <span className="text-sm font-medium">Light</span>
-                                                    {interfaceTheme === "light" && <CheckCircle2 className="w-4 h-4 text-blue-500" />}
-                                                </div>
-                                            </button>
+                                        <div className="grid grid-cols-3 gap-3">
+                                            {UI_THEMES.map((t) => {
+                                                const preview = INTERFACE_THEME_PREVIEWS[t];
+                                                const isSelected = interfaceTheme === t;
+                                                return (
+                                                    <button
+                                                        key={t}
+                                                        type="button"
+                                                        aria-pressed={isSelected}
+                                                        className={cn("relative flex w-full flex-col items-center justify-center p-2 rounded-xl border-2 transition-all overflow-hidden", isSelected ? "border-blue-500 bg-blue-500/5" : "border-transparent hover:border-black/10 dark:hover:border-white/10 bg-black/5 dark:bg-white/5")}
+                                                        onClick={() => setInterfaceTheme(t)}
+                                                    >
+                                                        <div className={cn("w-full h-[70px] rounded-lg border flex overflow-hidden shadow-sm", preview.frame)}>
+                                                            <div className={cn("w-[30%] h-full", preview.sidebar)} />
+                                                            <div className="flex-1 h-full p-2 relative">
+                                                                <div className={cn("absolute top-2 right-2 w-5 h-1.5 rounded-full", preview.dot)} />
+                                                            </div>
+                                                        </div>
+                                                        <div className="flex items-center justify-between w-full mt-2 px-1">
+                                                            <span className="text-sm font-medium">{UI_THEME_LABELS[t]}</span>
+                                                            {isSelected && <CheckCircle2 className="w-4 h-4 text-blue-500" />}
+                                                        </div>
+                                                    </button>
+                                                );
+                                            })}
                                         </div>
                                     </div>
 

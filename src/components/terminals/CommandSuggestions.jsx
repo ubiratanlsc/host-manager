@@ -176,7 +176,7 @@ export default function CommandSuggestions({ xtermRef, isReady, active, write })
 
     return (
         <div
-            className="fixed z-[200] overflow-x-hidden overflow-y-auto rounded-md border bg-popover text-popover-foreground shadow-md py-1"
+            className="glass-pane fixed z-[200] overflow-x-hidden overflow-y-auto rounded-md border bg-popover text-popover-foreground shadow-md py-1"
             style={{
                 left: anchor.left,
                 top: anchor.top,

@@ -8,11 +8,13 @@ import { LigaturesAddon } from '@xterm/addon-ligatures';
 import { SearchAddon } from '@xterm/addon-search';
 import { WebglAddon } from '@xterm/addon-webgl';
 import { invoke, isTauri } from '@tauri-apps/api/core';
-import { useSSHStore, FontConfig, TerminalConfig, ClipboardConfig, useThemeStore, useModalStore, useCommandStore } from '@/stores';
+import { useSSHStore, FontConfig, TerminalConfig, ClipboardConfig, useThemeStore, ThemeConfig, useModalStore, useCommandStore } from '@/stores';
+import { allowsTerminalTransparency, terminalThemeForUi } from '@/lib/terminalGlass';
 import SearchOverlay from '@/components/Search/SearchOverlay';
 import CommandSuggestions from './CommandSuggestions';
 import { ContextMenu, ContextMenuTrigger, ContextMenuContent, ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu';
 import { readText, writeText } from '@tauri-apps/plugin-clipboard-manager';
+import { attachOsc52Clipboard, copyTerminalSelection, getClipboardShortcut } from '@/lib/terminalClipboard';
 import {
     concatTerminalChunks,
     createConptyProbeFilter,
@@ -83,7 +85,12 @@ const SSHTerminal = ({ sessionId }) => {
     const lineHeight = TerminalConfig((s) => s.lineHeight);
     const scrollbackLines = TerminalConfig((s) => s.scrollback);
     const pasteRight = ClipboardConfig((s) => s.pasteRight);
-    const theme = useThemeStore((state) => state.theme);
+    const colors = useThemeStore((state) => state.theme);
+    const uiTheme = ThemeConfig((s) => s.theme);
+    // O xterm pinta o fundo dentro do canvas, fora do alcance do CSS: no glass
+    // o alpha tem que vir pela própria paleta.
+    const theme = useMemo(() => terminalThemeForUi(colors, uiTheme), [colors, uiTheme]);
+    const allowTransparency = allowsTerminalTransparency(uiTheme);
 
     const hasModalOpen = useModalStore((s) => Object.values(s.modals).some(Boolean));
 
@@ -142,8 +149,11 @@ const SSHTerminal = ({ sessionId }) => {
             cursorStyle,
             lineHeight,
             scrollback: scrollbackLines,
-            allowTransparency: false,
-            allowProposedApi: true
+            allowTransparency,
+            allowProposedApi: true,
+            // Com o modo mouse de uma TUI ligado, Shift+arrastar (Option no
+            // Mac) força a seleção do próprio xterm.
+            macOptionClickForcesSelection: true,
         });
 
         const fitAddon = new FitAddon();
@@ -214,16 +224,16 @@ const SSHTerminal = ({ sessionId }) => {
             }
         }
 
-        // Auto-copiar ao selecionar texto
+        const onClipboardWriteError = (error) =>
+            console.warn('[ssh-terminal] clipboard write failed:', error);
+
+        // TUIs (Claude Code, opencode) copiam pela sequência OSC 52.
+        const osc52Handler = attachOsc52Clipboard(xterm, writeText, onClipboardWriteError);
+
+        // Auto-copiar ao selecionar texto, se habilitado nas configurações
         xterm.onSelectionChange(() => {
-            if (xterm.hasSelection()) {
-                const selectedText = xterm.getSelection();
-                if (selectedText) {
-                    writeText(selectedText).catch((error) =>
-                        console.warn('[ssh-terminal] clipboard write failed:', error)
-                    );
-                }
-            }
+            if (!ClipboardConfig.getState().copyOnSelect) return;
+            copyTerminalSelection(xterm, writeText, onClipboardWriteError);
         });
 
         xterm.attachCustomKeyEventHandler((event) => {
@@ -254,18 +264,18 @@ const SSHTerminal = ({ sessionId }) => {
                 setSearchOpenRef.current?.(false);
                 return false;
             }
-            // Ctrl+C copia se houver seleção
-            if (event.ctrlKey && event.key === 'c') {
-                if (xterm.hasSelection()) {
-                    const selectedText = xterm.getSelection();
-                    writeText(selectedText).catch((error) =>
-                        console.warn('[ssh-terminal] clipboard write failed:', error)
-                    );
+            const clipboardShortcut = getClipboardShortcut(event);
+            // Ctrl+Shift+C sempre copia; Ctrl+C copia só com seleção, senão
+            // segue como ^C para o programa.
+            if (clipboardShortcut === 'copy' || clipboardShortcut === 'copy-or-interrupt') {
+                const copied = copyTerminalSelection(xterm, writeText, onClipboardWriteError);
+                if (copied || clipboardShortcut === 'copy') {
+                    event.preventDefault();
                     return false;
                 }
             }
-            // Ctrl+V cola
-            if (event.ctrlKey && event.key === 'v') {
+            // Ctrl+V / Ctrl+Shift+V colam
+            if (clipboardShortcut === 'paste') {
                 // Sem preventDefault o navegador também dispara o "colar"
                 // nativo no textarea do xterm e o texto entra duas vezes.
                 event.preventDefault();
@@ -360,6 +370,7 @@ const SSHTerminal = ({ sessionId }) => {
             window.removeEventListener('ssh:stdout', onStdout);
             window.removeEventListener('terminal:snapshot', onSnapshot);
             xtgettcapHandler.dispose();
+            osc52Handler.dispose();
 
             try {
                 const addon = serializeAddonRef.current;
@@ -569,8 +580,11 @@ const SSHTerminal = ({ sessionId }) => {
     useEffect(() => {
         const xterm = xtermRef.current;
         if (!xterm || !isInitialized) return;
+        // Antes da paleta: o renderer reconstrói o atlas de caracteres quando a
+        // transparência muda, e já relê o fundo novo no mesmo passo.
+        xterm.options.allowTransparency = allowTransparency;
         xterm.options.theme = { ...theme };
-    }, [theme, isInitialized]);
+    }, [theme, allowTransparency, isInitialized]);
 
     // Em desconexão inesperada, mostra um aviso no próprio terminal (uma vez),
     // mantendo o scrollback visível para o usuário.
