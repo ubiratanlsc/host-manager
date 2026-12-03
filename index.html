@@ -6,6 +6,22 @@
   <link rel="icon" type="image/svg+xml" href="src/assets/brand-logo.svg" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Host Manager</title>
+  <!--
+    A janela do Tauri é transparente, então sem isto a área de trabalho apareceria
+    por trás no intervalo entre abrir a janela e o CSS do bundle carregar — e em
+    qualquer faixa que o <body> não cubra durante um redimensionamento. Fica aqui,
+    e não no App.css, porque precisa valer antes dele. O seletor não casa com o
+    tema glass, que é justamente o que deve deixar ver o que está atrás.
+  -->
+  <style>
+    html:not(.glass) {
+      background-color: #0a0a0a;
+    }
+
+    html.light {
+      background-color: #ffffff;
+    }
+  </style>
 </head>
 
 <body>

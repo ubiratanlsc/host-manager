@@ -5,6 +5,7 @@ import { MenuBar } from './components/header/MenuBar';
 import { useAppInitialization } from './hooks/useAppInitialization';
 import useModalStore from './stores/useModalStore';
 import ThemeConfig from './stores/ThemeConfig';
+import { UI_THEMES, toasterTheme, uiThemeClasses } from './lib/uiThemes';
 import AppVersionConfig from './stores/AppVersionConfig';
 import { checkForUpdates } from '@/lib/updater';
 import DialogConection from './components/Modal/DialogConection';
@@ -55,8 +56,8 @@ const App = () => {
   // Update HTML class for global dark mode (covers Portals/Modals)
   useEffect(() => {
     const root = window.document.documentElement;
-    root.classList.remove('light', 'dark');
-    root.classList.add(theme);
+    root.classList.remove(...UI_THEMES);
+    root.classList.add(...uiThemeClasses(theme));
   }, [theme]);
 
   // Global keyboard shortcut for quick search
@@ -96,7 +97,7 @@ const App = () => {
       <QuickSearch open={quickSearchOpen} onClose={() => setQuickSearchOpen(false)} />
       <HostKeyDialog />
       <CommandModals />
-      <Toaster theme={theme} position="bottom-right" richColors closeButton />
+      <Toaster theme={toasterTheme(theme)} position="bottom-right" richColors closeButton />
     </div>
   );
 };

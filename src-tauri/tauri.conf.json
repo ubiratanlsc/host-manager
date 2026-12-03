@@ -17,9 +17,11 @@
         "height": 600,
         "decorations": false,
         "resizable": true,
-        "devtools": false
+        "devtools": false,
+        "transparent": true
       }
     ],
+    "macOSPrivateApi": true,
     "security": {
       "csp": null
     }

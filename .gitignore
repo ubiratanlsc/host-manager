@@ -32,3 +32,7 @@ keys/
 # Local build artifacts and agent instructions - not part of the repo
 artifacts/
 AGENTS.md
+
+# O lockfile do projeto é o package-lock.json; quem usar bun fica com o seu
+bun.lock
+bun.lockb

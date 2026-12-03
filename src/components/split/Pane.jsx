@@ -121,7 +121,7 @@ const Pane = ({ tabId, paneId, terminalId, isSplitLayout, isActiveTab = true }) 
         <div
             onClick={() => isActiveTab && isSplitLayout && setActivePaneInTab(tabId, paneId)}
             className={cn(
-                "relative flex flex-col h-full min-h-0 overflow-hidden transition-colors duration-150 bg-[#1A1B1E]",
+                "glass-tint relative flex flex-col h-full min-h-0 overflow-hidden transition-colors duration-150 bg-[#1A1B1E]",
                 isSplitLayout && "border dark:border-[#2C2D32]/80 border-gray-300",
                 isFocusedPane && isSplitLayout && "border-blue-500/80 ring-1 ring-blue-500/20"
             )}
@@ -131,7 +131,7 @@ const Pane = ({ tabId, paneId, terminalId, isSplitLayout, isActiveTab = true }) 
             {isSplitLayout && (
                 <div
                     ref={setDragRef}
-                    className="h-7 flex items-center justify-between px-2 bg-[#202124] border-b dark:border-gray-900 border-gray-300 text-gray-400 select-none text-[11px] font-semibold flex-shrink-0"
+                    className="glass-surface h-7 flex items-center justify-between px-2 bg-[#202124] border-b dark:border-gray-900 border-gray-300 text-gray-400 select-none text-[11px] font-semibold flex-shrink-0"
                 >
                     <div className="flex items-center gap-1.5 truncate">
                         <div

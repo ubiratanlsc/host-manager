@@ -61,6 +61,213 @@
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
   }
+
+  /*
+   * Glass: paleta dark com acento sky. Os tokens ficam opacos de propósito —
+   * o Tailwind gera formas como hsl(var(--muted) / .5) e um alpha dentro da
+   * variável daria hsl(h s l / a / a), CSS inválido. A translucidez vem das
+   * regras .glass .bg-* mais abaixo.
+   * Vem depois de .dark de propósito: o <html> carrega as duas classes e a
+   * especificidade é igual, então quem está por último ganha.
+   */
+  .glass {
+    --background: 225 30% 7%;
+    --foreground: 210 30% 97%;
+    --card: 225 26% 13%;
+    --card-foreground: 210 30% 97%;
+    --popover: 225 30% 10%;
+    --popover-foreground: 210 30% 97%;
+    --primary: 199 90% 62%;
+    --primary-foreground: 225 40% 8%;
+    --secondary: 222 18% 22%;
+    --secondary-foreground: 210 30% 97%;
+    --muted: 222 18% 20%;
+    --muted-foreground: 215 25% 76%;
+    --accent: 220 20% 28%;
+    --accent-foreground: 210 30% 98%;
+    --destructive: 0 72% 54%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 215 22% 52%;
+    --input: 215 22% 48%;
+    --ring: 199 90% 62%;
+    --chart-1: 199 90% 62%;
+    --chart-2: 160 60% 55%;
+    --chart-3: 30 85% 62%;
+    --chart-4: 272 75% 68%;
+    --chart-5: 330 80% 65%;
+  }
+}
+
+/*
+ * No glass a raiz não pinta nada: a janela do Tauri é `transparent: true`, então
+ * o que fica atrás das superfícies translúcidas é a área de trabalho e as
+ * janelas abertas atrás. Qualquer cor aqui seria um véu sobre elas.
+ */
+html.glass {
+  background-color: transparent;
+}
+
+/*
+ * Blobs de luz por trás de tudo. Ficam num pseudo-elemento fixo para poder
+ * derivar com `transform`, que roda no compositor — animar o gradiente do
+ * próprio html repintaria a tela inteira a cada quadro. z-index -1 pinta
+ * acima do fundo da raiz e abaixo do conteúdo do app.
+ *
+ * Alphas baixos de propósito: com a janela transparente, isto é a única camada
+ * entre o app e a área de trabalho. Mais que isso vira filme colorido em cima
+ * do que o usuário tem aberto atrás.
+ */
+html.glass::before {
+  content: "";
+  position: fixed;
+  inset: -25%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(42% 38% at 26% 28%, hsl(272 92% 62% / 0.2), transparent 70%),
+    radial-gradient(38% 34% at 74% 24%, hsl(194 96% 56% / 0.18), transparent 70%),
+    radial-gradient(44% 42% at 52% 82%, hsl(326 88% 60% / 0.16), transparent 70%),
+    radial-gradient(36% 32% at 86% 72%, hsl(158 84% 52% / 0.12), transparent 70%);
+  filter: blur(60px);
+  animation: glass-drift 32s ease-in-out infinite alternate;
+}
+
+@keyframes glass-drift {
+  from {
+    transform: translate3d(-3%, -2%, 0) scale(1);
+  }
+
+  to {
+    transform: translate3d(3%, 2%, 0) scale(1.12);
+  }
+}
+
+/* O body herda bg-background, translúcido no glass: transparente aqui evita
+   empilhar um véu escuro sobre o gradiente. */
+html.glass body {
+  background-color: transparent;
+}
+
+/*
+ * Translucidez das superfícies. Fica aqui, e não no alpha dos tokens, porque
+ * só casa com a classe literal (bg-background, bg-card, bg-popover): quem usa
+ * modificador de opacidade, como bg-muted/50, continua com o token opaco e
+ * mantém o próprio alpha. Estas regras vêm depois das utilities do Tailwind,
+ * então ganham o empate de especificidade.
+ *
+ * Botão, input e textarea ficam de fora: são controles pequenos que herdam
+ * bg-background (o botão outline, por exemplo) e, dentro de um modal já
+ * translúcido, perderiam o contraste de campo ao empilhar mais um alpha.
+ */
+.glass .bg-background:not(button):not(input):not(textarea) {
+  background-color: hsl(var(--background) / 0.55);
+}
+
+/* Alpha um pouco maior que o do painel: os cards costumam ficar dentro de uma
+   superfície que já é translúcida, e os dois se somam. */
+.glass .bg-card {
+  background-color: hsl(var(--card) / 0.6);
+}
+
+/* Menus e selects abrem sobre conteúdo qualquer, então precisam de mais corpo
+   que os painéis para o texto continuar legível. */
+.glass .bg-popover {
+  background-color: hsl(var(--popover) / 0.82);
+}
+
+/* O véu do modal apagaria o vidro: no glass é só um tingimento. */
+.glass .glass-overlay {
+  background-color: hsl(var(--background) / 0.3);
+}
+
+/*
+ * Desfoque só nas superfícies que têm conteúdo da própria página atrás:
+ * modais, menus e selects, todos em portal. A janela e o cabeçalho ficam de
+ * fora de propósito — `backdrop-filter` enxerga apenas o que está dentro da
+ * página, e atrás deles está a área de trabalho, que o WebView2 não entrega
+ * ao filtro. Seria uma camada de composição do tamanho da tela sem efeito
+ * nenhum, e ainda criaria containing block para descendentes `position:
+ * fixed`. Desfoque real do que está atrás da janela só com acrylic/mica do
+ * Windows (`windowEffects`), que borra em vez de mostrar.
+ */
+.glass .glass-pane {
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  border-color: hsl(0 0% 100% / 0.18);
+  /* As duas primeiras sombras são o brilho especular da borda — a luz que
+     "pega" na quina superior do vidro e o reflexo fraco na de baixo. A
+     terceira descola a peça do fundo. */
+  box-shadow:
+    inset 0 1px 0 0 hsl(0 0% 100% / 0.28),
+    inset 0 -1px 0 0 hsl(0 0% 100% / 0.07),
+    inset 0 24px 36px -30px hsl(0 0% 100% / 0.45),
+    0 28px 70px -16px hsl(265 70% 3% / 0.6);
+}
+
+/* Superfícies com cor fixa (barras de abas) viram vidro só no glass. Vem
+   depois das utilities do Tailwind, então ganha o empate de especificidade
+   com as classes dark:bg-[#...] desses elementos. */
+/*
+ * Só tinta, sem desfoque. É o que vai em superfícies que contêm descendentes
+ * `position: fixed` não portalizados — `backdrop-filter` os tornaria
+ * containing block e quebraria o posicionamento deles (o popup de sugestões
+ * do terminal é fixed em coordenadas de viewport).
+ */
+.glass .glass-tint {
+  background-color: hsl(var(--popover) / 0.45);
+}
+
+.glass .glass-surface {
+  background-color: hsl(var(--popover) / 0.5);
+  backdrop-filter: blur(24px) saturate(185%);
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  border-color: hsl(0 0% 100% / 0.14);
+  box-shadow: inset 0 1px 0 0 hsl(0 0% 100% / 0.16);
+}
+
+/* Quem pede menos transparência no sistema recebe o glass opaco e sem
+   desfoque: a paleta e o acento continuam, só o efeito sai. */
+@media (prefers-reduced-transparency: reduce) {
+  /* A janela é transparente no nível do SO, então a raiz volta a pintar aqui:
+     sem isso sobraria rasgo onde nenhuma superfície opaca cobre. */
+  html.glass {
+    background-color: #05070e;
+  }
+
+  .glass .bg-background:not(button):not(input):not(textarea) {
+    background-color: hsl(var(--background));
+  }
+
+  .glass .bg-card {
+    background-color: hsl(var(--card));
+  }
+
+  .glass .bg-popover,
+  .glass .glass-surface {
+    background-color: hsl(var(--popover));
+  }
+
+  .glass .glass-overlay {
+    background-color: rgb(0 0 0 / 0.8);
+  }
+
+  .glass .glass-pane,
+  .glass .glass-surface {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  html.glass::before {
+    display: none;
+  }
+}
+
+/* A deriva dos blobs é enfeite: quem pede menos movimento fica com eles
+   parados, sem perder o fundo. */
+@media (prefers-reduced-motion: reduce) {
+  html.glass::before {
+    animation: none;
+  }
 }
 
 @layer base {

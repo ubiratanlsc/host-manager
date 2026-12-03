@@ -1,7 +1,7 @@
 import * as React from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { Server, FolderTree, Tags, Settings, Sun, Moon, Menu as MenuIcon, Download, Wrench, FileInput } from 'lucide-react'
+import { Server, FolderTree, Tags, Settings, Sun, Moon, Sparkles, Menu as MenuIcon, Download, Wrench, FileInput } from 'lucide-react'
 import {
     Copy,
     Minus,
@@ -12,6 +12,7 @@ import {
     Xmark,
 } from "iconoir-react";
 import { cn } from "@/lib/utils";
+import { UI_THEME_LABELS, nextUiTheme, normalizeUiTheme } from "@/lib/uiThemes";
 import { useModalStore, ThemeConfig, TerminalConfig, useAppStore, useConfigStore, useSSHStore } from "@/stores";
 import { useGlobalShortcuts } from "@/hooks/useGlobalShortcuts";
 import { Button } from "@/components/ui/button";
@@ -120,9 +121,12 @@ export function MenuBar({ className, disabled = false }) {
             || { host: hostName, port: session.config.port, username: session.config.username };
         launchTool(tool, customer);
     };
+    // Dark → Light → Glass → Dark
+    const currentTheme = normalizeUiTheme(theme);
+    const upcomingTheme = nextUiTheme(currentTheme);
+    const ThemeIcon = { dark: Moon, light: Sun, glass: Sparkles }[currentTheme];
     const handleToggleTheme = () => {
-        const newTheme = theme === "dark" ? "light" : "dark";
-        setTheme(newTheme);
+        setTheme(upcomingTheme);
     };
 
     const minimizeWindow = async () => {
@@ -384,13 +388,10 @@ export function MenuBar({ className, disabled = false }) {
                     className="w-8 h-8 rounded-lg"
                     onClick={handleToggleTheme}
                     disabled={disabled}
-                    title={theme === "dark" ? "Modo Claro" : "Modo Escuro"}
+                    title={`Tema: ${UI_THEME_LABELS[currentTheme]} · clique para ${UI_THEME_LABELS[upcomingTheme]}`}
+                    aria-label={`Tema: ${UI_THEME_LABELS[currentTheme]} · clique para ${UI_THEME_LABELS[upcomingTheme]}`}
                 >
-                    {theme === "dark" ? (
-                        <Sun className="w-4 h-4" />
-                    ) : (
-                        <Moon className="w-4 h-4" />
-                    )}
+                    <ThemeIcon className="w-4 h-4" />
                 </Button>
 
                 {!isMac && (
