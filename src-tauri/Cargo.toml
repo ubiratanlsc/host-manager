@@ -1,6 +1,6 @@
 [package]
 name = "host-manager"
-version = "1.2.0"
+version = "1.3.0"
 description = "Cross-platform host manager with embedded terminal"
 authors = ["ubiratanlsc", "GustavoAniel"]
 edition = "2021"
