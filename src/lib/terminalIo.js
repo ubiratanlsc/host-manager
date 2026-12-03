@@ -346,11 +346,17 @@ export function createConptyProbeFilter(onProbe) {
     };
 }
 
+const OSC52_MS_VALUE_HEX = Array.from(
+    '\x1b]52;%p1%s;%p2%s\x07',
+    (char) => char.charCodeAt(0).toString(16).padStart(2, '0'),
+).join('');
+
 export function createXtgettcapReply(capability) {
     if (typeof capability !== 'string' || capability.toLowerCase() !== '4d73') {
         return null;
     }
 
-    // 0+r reports that OSC 52 clipboard support (termcap "Ms") is unavailable.
-    return `\x1bP0+r${capability}\x1b\\`;
+    // 1+r reports OSC 52 clipboard support (termcap "Ms"), handled by
+    // attachOsc52Clipboard. The value is the terminfo string, hex-encoded.
+    return `\x1bP1+r${capability}=${OSC52_MS_VALUE_HEX}\x1b\\`;
 }

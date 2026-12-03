@@ -42,7 +42,9 @@ No plan file was supplied. The test journeys were derived from the reported unst
 | Split UTF-8 and ANSI sequences preserve order | `src/lib/terminalIo.test.js` | unit | PASS |
 | Async writes are serialized and the queue recovers after failure | `src/lib/terminalIo.test.js` | unit | PASS |
 | ConPTY-stripped `+q4d73` probes are hidden and answered without altering similar normal text | `src/lib/terminalIo.test.js` | regression | PASS |
-| Only the OSC 52 `Ms` XTGETTCAP query receives the compatibility response | `src/lib/terminalIo.test.js` | unit | PASS |
+| Only the OSC 52 `Ms` XTGETTCAP query is answered, reporting OSC 52 as supported | `src/lib/terminalIo.test.js` | unit | PASS |
+| OSC 52 writes from TUIs reach the clipboard; clipboard reads (`?`) are refused | `src/lib/terminalClipboard.test.js` | unit | PASS |
+| Ctrl+Shift+C always copies, Ctrl+C copies only with a selection, Ctrl+(Shift+)V pastes | `src/lib/terminalClipboard.test.js` | unit | PASS |
 | Only one xterm write is in flight; queued TUI output is coalesced without loss | `src/lib/terminalIo.test.js` | regression | PASS |
 | Backpressure is reported once per pressure cycle and writer failures stay contained | `src/lib/terminalIo.test.js` | unit | PASS |
 | A split alternate-screen exit is detected and stale mouse/focus modes are reset | `src/lib/terminalIo.test.js` | regression | PASS |

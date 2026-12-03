@@ -242,7 +242,9 @@ test('answers an XTGETTCAP query whose DCS framing was stripped by ConPTY', () =
     assert.equal(decoder.decode(first), 'before\x1b[6n');
     assert.equal(decoder.decode(second), 'after');
     assert.deepEqual(probes, ['4d73']);
-    assert.equal(createXtgettcapReply(probes[0]), '\x1bP0+r4d73\x1b\\');
+    // 1+r anuncia suporte a OSC 52; o valor é o "Ms" do terminfo em hex.
+    const msHex = Buffer.from('\x1b]52;%p1%s;%p2%s\x07', 'latin1').toString('hex');
+    assert.equal(createXtgettcapReply(probes[0]), `\x1bP1+r4d73=${msHex}\x1b\\`);
 });
 
 test('filters the partially stripped ConPTY form and preserves unrelated text', () => {
